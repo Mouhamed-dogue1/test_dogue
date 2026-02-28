@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Initialisation Moyens de Paiement</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .console {
+            background: #1e1e1e;
+            color: #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+        
+        .log-line {
+            margin: 3px 0;
+            word-break: break-all;
+        }
+        
+        .log-success {
+            color: #00ff00;
+        }
+        
+        .log-error {
+            color: #ff4444;
+        }
+        
+        .log-info {
+            color: #00aaff;
+        }
+        
+        .log-warning {
+            color: #ffaa00;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .status.show {
+            display: block;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .instructions {
+            background: #f5f5f5;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #333;
+            margin-top: 20px;
+        }
+        
+        .instructions h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Initialisation Moyens de Paiement</h1>
+        <p class="subtitle">Ajoutez tous les moyens de paiement à la base de données</p>
+        
+        <div class="button-group">
+            <button class="btn-primary" onclick="initializePaymentMethods()">
+                🚀 Démarrer l'initialisation
+            </button>
+            <button class="btn-secondary" onclick="clearConsole()">
+                🗑️ Effacer
+            </button>
+        </div>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="console" id="console"></div>
+        
+        <div class="instructions">
+            <h3>📌 Instructions :</h3>
+            <ol>
+                <li>Cliquez sur <strong>"🚀 Démarrer l'initialisation"</strong></li>
+                <li>Attendez que le processus se termine</li>
+                <li>Vérifiez que tous les moyens ont été créés</li>
+                <li>Rechargez votre application (Ctrl+F5)</li>
+                <li>Connectez-vous en tant qu'employé</li>
+                <li>Vérifiez que les moyens apparaissent</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        const statusEl = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = message;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function showStatus(message, type = 'success') {
+            statusEl.textContent = message;
+            statusEl.className = `status show ${type}`;
+        }
+
+        function clearConsole() {
+            consoleEl.innerHTML = '';
+            statusEl.className = 'status';
+        }
+
+        async function initializePaymentMethods() {
+            clearConsole();
+            log('🔧 Démarrage réinitialisation des moyens de paiement...', 'info');
+            
+            try {
+                // Importer PocketBase
+                log('📥 Chargement de PocketBase...', 'info');
+                const { default: PocketBase } = await import('https://cdn.jsdelivr.net/npm/pocketbase@0.26.5/dist/pocketbase.es.js');
+                const pb = new PocketBase('http://localhost:8090');
+
+                // Vérifier l'authentification
+                if (!pb.authStore.isValid) {
+                    log('❌ Vous n\'êtes pas connecté en admin. Connectez-vous d\'abord.', 'error');
+                    showStatus('❌ Vous devez être connecté en admin', 'error');
+                    return;
+                }
+
+                log(`✅ Connecté en tant que: ${pb.authStore.model.email}`, 'success');
+
+                // ========== 1. Supprimer les anciens moyens ==========
+                log('\n🗑️  Suppression des anciennes méthodes...', 'warning');
+                const existingMethods = await pb.collection('payment_methods').getFullList();
+                log(`Found ${existingMethods.length} existing methods`, 'info');
+                
+                let deletedCount = 0;
+                for (const method of existingMethods) {
+                    try {
+                        await pb.collection('payment_methods').delete(method.id);
+                        log(`  ✓ Supprimé: ${method.name}`, 'success');
+                        deletedCount++;
+                    } catch (e) {
+                        log(`  ✗ Erreur suppression ${method.name}: ${e.message}`, 'error');
+                    }
+                }
+                log(`✅ ${deletedCount} méthodes supprimées\n`, 'success');
+
+                // ========== 2. Créer les nouveaux moyens ==========
+                log('📳 Création des nouveaux moyens de paiement...', 'info');
+                const paymentMethods = [
+                    { name: 'Cash', type: 'both' },
+                    { name: 'Cash Garage', type: 'both' },
+                    { name: 'Cash Sodefitex', type: 'both' },
+                    { name: 'Orange Money', type: 'both' },
+                    { name: 'Orange Money Garage', type: 'both' },
+                    { name: 'Orange Money Sodefitex', type: 'both' },
+                    { name: 'Wave', type: 'both' },
+                    { name: 'Wave Garage', type: 'both' },
+                    { name: 'Wave Sodefitex', type: 'both' },
+                    { name: 'Kpay', type: 'both' },
+                    { name: 'Kpay Garage', type: 'both' },
+                    { name: 'Kpay Sodefitex', type: 'both' },
+                    { name: 'Yas', type: 'both' },
+                    { name: 'Yas Garage', type: 'both' },
+                    { name: 'Yas Sodefitex', type: 'both' },
+                    { name: 'Point Touch', type: 'both' },
+                    { name: 'Point Touch Garage', type: 'both' },
+                    { name: 'Point Touch Sodefitex', type: 'both' },
+                    { name: 'Western Union', type: 'both' },
+                    { name: 'Ria', type: 'both' },
+                    { name: 'MoneyGram', type: 'both' },
+                ];
+
+                let createdMethods = 0;
+                for (const method of paymentMethods) {
+                    try {
+                        await pb.collection('payment_methods').create(method);
+                        log(`  ✓ ${method.name}`, 'success');
+                        createdMethods++;
+                    } catch (e) {
+                        log(`  ✗ ${method.name}: ${e.message}`, 'error');
+                    }
+                }
+                log(`✅ ${createdMethods} moyens de paiement créés\n`, 'success');
+
+                // ========== 3. Vérification ==========
+                log('📋 Vérification finale...', 'info');
+                const finalMethods = await pb.collection('payment_methods').getFullList({
+                    sort: 'name',
+                });
+                log(`Total moyens de paiement: ${finalMethods.length}`, 'success');
+                log('Détail:', 'info');
+                finalMethods.forEach((m, i) => {
+                    log(`  ${i+1}. ${m.name} (${m.type})`, 'success');
+                });
+
+                log('\n✅ 🎉 Réinitialisation des moyens de paiement COMPLÈTE!', 'success');
+                log('\n📌 Prochaines étapes:', 'info');
+                log('   1. Recharger l\'application (Ctrl+F5)', 'info');
+                log('   2. Connectez-vous en tant qu\'employé', 'info');
+                log('   3. Vérifiez que les moyens de paiement s\'affichent', 'info');
+                
+                showStatus('✅ Initialisation réussie! Rechargez votre application (Ctrl+F5)', 'success');
+
+            } catch (error) {
+                log(`❌ Erreur: ${error.message}`, 'error');
+                showStatus('❌ Une erreur est survenue', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Caisse Detection</title>
+</head>
+<body>
+    <h1>TEST: Détection de caisse fermée</h1>
+    
+    <div>
+        <h2>Boutons</h2>
+        <button onclick="simulateAdminClose()">ADMIN: Fermer caisse</button>
+        <button onclick="simulateAdminOpen()">ADMIN: Ouvrir caisse</button>
+        <button onclick="startPolling()">Employé: Lancer monitoring</button>
+        <button onclick="stopPolling()">Employé: Arrêter monitoring</button>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        <h2>État caisse: <span id="cashState">INCONNUE</span></h2>
+        <p>ID: <code id="cashId">-</code></p>
+        <p>Dernière vérification: <code id="lastCheck">-</code></p>
+    </div>
+    
+    <div style="margin-top: 20px; border: 1px solid red; padding: 10px;">
+        <h2>LOGS</h2>
+        <pre id="logs" style="height: 300px; overflow-y: auto; background: #f0f0f0; padding: 10px;"></pre>
+    </div>
+    
+    <script>
+        let pollingInterval = null;
+        let cashState = null;
+        let cashId = null;
+        
+        function log(msg) {
+            const logsDiv = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            logsDiv.textContent += `[${timestamp}] ${msg}\n`;
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+        
+        async function getCash() {
+            try {
+                const response = await fetch('http://localhost:8090/api/collections/daily_cashes/records?filter=date>="2026-01-09"%20AND%20date<"2026-01-10"&sort=-created&limit=1');
+                const data = await response.json();
+                if (data.items.length > 0) {
+                    const cash = data.items[0];
+                    cashId = cash.id;
+                    return cash;
+                }
+                return null;
+            } catch (err) {
+                log(`❌ Erreur fetch: ${err.message}`);
+                return null;
+            }
+        }
+        
+        async function simulateAdminClose() {
+            try {
+                const cash = await getCash();
+                if (!cash) {
+                    log('❌ Pas de caisse trouvée');
+                    return;
+                }
+                
+                const response = await fetch(`http://localhost:8090/api/collections/daily_cashes/records/${cashId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ isClosed: true })
+                });
+                
+                if (response.ok) {
+                    log('🔒 ADMIN: Caisse FERMÉE');
+                    document.getElementById('cashState').textContent = '🔒 FERMÉE';
+                } else {
+                    log(`❌ Erreur: ${response.status}`);
+                }
+            } catch (err) {
+                log(`❌ Erreur: ${err.message}`);
+            }
+        }
+        
+        async function simulateAdminOpen() {
+            try {
+                const cash = await getCash();
+                if (!cash) {
+                    log('❌ Pas de caisse trouvée');
+                    return;
+                }
+                
+                const response = await fetch(`http://localhost:8090/api/collections/daily_cashes/records/${cashId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ isClosed: false })
+                });
+                
+                if (response.ok) {
+                    log('🔓 ADMIN: Caisse OUVERTE');
+                    document.getElementById('cashState').textContent = '🔓 OUVERTE';
+                } else {
+                    log(`❌ Erreur: ${response.status}`);
+                }
+            } catch (err) {
+                log(`❌ Erreur: ${err.message}`);
+            }
+        }
+        
+        async function startPolling() {
+            if (pollingInterval) {
+                log('⚠️ Polling déjà actif');
+                return;
+            }
+            
+            log('⏰ Polling DÉMARRÉ (toutes les 1s)');
+            
+            pollingInterval = setInterval(async () => {
+                const cash = await getCash();
+                if (!cash) {
+                    log('❌ Pas de caisse');
+                    return;
+                }
+                
+                const state = cash.isClosed ? '🔴 FERMÉE' : '🟢 OUVERTE';
+                console.log(`[POLL] ${state}`);
+                log(`[POLL] ${state}`);
+                document.getElementById('lastCheck').textContent = new Date().toLocaleTimeString();
+                document.getElementById('cashState').textContent = state;
+                
+                // SI FERMÉE → SIGNAL
+                if (cash.isClosed === true) {
+                    log('🚨 🚨 🚨 DÉTECTION! CAISSE FERMÉE! 🚨 🚨 🚨');
+                    alert('ALERTE: Caisse fermée détectée!');
+                }
+            }, 1000);
+        }
+        
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+                log('⏰ Polling ARRÊTÉ');
+            }
+        }
+        
+        // Init
+        log('✅ Page chargée');
+        getCash().then(c => {
+            if (c) {
+                cashId = c.id;
+                log(`✅ Caisse trouvée: ${c.id}`);
+                document.getElementById('cashId').textContent = c.id;
+                document.getElementById('cashState').textContent = c.isClosed ? '🔒 FERMÉE' : '🔓 OUVERTE';
+            }
+        });
+    </script>
+</body>
+</html>

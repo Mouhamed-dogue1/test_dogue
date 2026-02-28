@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Diagnostic Caisse</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .console {
+            background: #1e1e1e;
+            color: #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+        
+        .log-line {
+            margin: 3px 0;
+            word-break: break-all;
+        }
+        
+        .log-success { color: #00ff00; }
+        .log-error { color: #ff4444; }
+        .log-info { color: #00aaff; }
+        .log-warning { color: #ffaa00; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Diagnostic Caisse</h1>
+        <p class="subtitle">Vérifiez l'état de la caisse pour aujourd'hui</p>
+        
+        <button class="btn-primary" onclick="checkCashStatus()">
+            🔍 Vérifier l'état de la caisse
+        </button>
+        
+        <div class="console" id="console"></div>
+    </div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = message;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        async function checkCashStatus() {
+            consoleEl.innerHTML = '';
+            log('🔍 Vérification de l\'état de la caisse...', 'info');
+            log('⏳ Connexion à PocketBase...', 'info');
+            
+            try {
+                const { default: PocketBase } = await import('https://cdn.jsdelivr.net/npm/pocketbase@0.26.5/dist/pocketbase.es.js');
+                const pb = new PocketBase('http://localhost:8090');
+
+                if (!pb.authStore.isValid) {
+                    log('❌ Vous n\'êtes pas connecté!', 'error');
+                    return;
+                }
+
+                log(`✅ Connecté en tant que: ${pb.authStore.model.email}`, 'success');
+                
+                const today = new Date().toISOString().split('T')[0];
+                log(`📅 Date du jour: ${today}`, 'info');
+
+                // ========== 1. Chercher TOUTES les caisses ==========
+                log('\n📋 Recherche de TOUTES les caisses...', 'info');
+                
+                const allCashes = await pb.collection('daily_cashes').getFullList({
+                    sort: '-created'
+                });
+                
+                log(`✅ Total caisses en base: ${allCashes.length}`, 'success');
+                
+                if (allCashes.length > 0) {
+                    log('\n📊 Dernières 5 caisses:', 'info');
+                    allCashes.slice(0, 5).forEach((cash, i) => {
+                        log(`  ${i+1}. ${cash.date} | Solde initial: ${cash.opening_balance} | Fermée: ${cash.isClosed}`, 'info');
+                    });
+                }
+
+                // ========== 2. Chercher caisses pour aujourd'hui ==========
+                log('\n🔎 Recherche caisses pour aujourd\'hui...', 'info');
+                
+                const todayCashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date = "${today}"`,
+                    sort: '-created'
+                });
+                
+                log(`✅ Caisses pour aujourd'hui: ${todayCashes.length}`, 'success');
+                
+                if (todayCashes.length > 0) {
+                    todayCashes.forEach((cash, i) => {
+                        log(`\n  🔐 Caisse ${i+1}:`, 'warning');
+                        log(`     ID: ${cash.id}`, 'info');
+                        log(`     Solde initial: ${cash.opening_balance?.toLocaleString('fr-FR')} FCFA`, 'info');
+                        log(`     Solde final: ${cash.closing_balance?.toLocaleString('fr-FR')} FCFA`, 'info');
+                        log(`     Fermée: ${cash.isClosed ? 'OUI ✓' : 'NON ✗'}`, 'info');
+                        log(`     Créée le: ${new Date(cash.created).toLocaleString('fr-FR')}`, 'info');
+                    });
+                } else {
+                    log('❌ AUCUNE caisse pour aujourd\'hui!', 'warning');
+                    log('✅ C\'est normal, le modal devrait s\'afficher', 'success');
+                }
+
+                // ========== 3. Compter les opérations ==========
+                log('\n📋 Vérification des opérations...', 'info');
+                
+                const ops = await pb.collection('operations').getFullList({
+                    filter: `date = "${today}"`,
+                });
+                
+                log(`✅ Opérations pour aujourd'hui: ${ops.length}`, 'success');
+
+                // ========== Résumé ==========
+                log('\n' + '='.repeat(50), 'info');
+                if (todayCashes.length === 0) {
+                    log('✅ ÉTAT: Caisse NON créée - Le modal DEVRAIT s\'afficher', 'success');
+                } else {
+                    log('⚠️ ÉTAT: Caisse créée - Le modal NE s\'affichera PAS', 'warning');
+                }
+                log('='.repeat(50), 'info');
+
+            } catch (error) {
+                log(`❌ Erreur: ${error.message}`, 'error');
+                log(`Détails: ${error.stack}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

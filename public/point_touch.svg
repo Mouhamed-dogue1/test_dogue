@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="pointTouchGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667EEA;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764BA2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="200" height="200" fill="url(#pointTouchGradient)"/>
+  
+  <!-- Target/Point symbol -->
+  <circle cx="100" cy="85" r="40" fill="none" stroke="white" stroke-width="3"/>
+  <circle cx="100" cy="85" r="25" fill="none" stroke="white" stroke-width="2"/>
+  <circle cx="100" cy="85" r="10" fill="white"/>
+  
+  <!-- TOUCH text -->
+  <text x="100" y="160" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="white" text-anchor="middle">TOUCH</text>
+</svg>

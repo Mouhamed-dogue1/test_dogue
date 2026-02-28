@@ -1,0 +1,123 @@
+/* ============================================
+   ANIMATIONS ÉPURÉES POUR ADMIN DASHBOARD
+   ============================================ */
+
+/* Animation des blobs de fond - très subtile */
+@keyframes blob {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(15px, -25px) scale(1.05);
+  }
+  66% {
+    transform: translate(-10px, 10px) scale(0.95);
+  }
+}
+
+.animate-blob {
+  animation: blob 15s infinite;
+  opacity: 0.1;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+/* Conteneur principal */
+.admin-dashboard-container {
+  position: relative;
+}
+
+/* Barre de synchronisation */
+.admin-sync-bar {
+  animation: slideInDown 0.4s ease-out;
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Boutons avec effets minimaux */
+.admin-button {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.admin-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.3);
+}
+
+/* Cartes de statistiques - animation simple */
+.admin-stat-card-wrapper {
+  position: relative;
+  animation: fadeInUp 0.5s ease-out backwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.admin-stat-card-glow {
+  display: none;
+}
+
+/* Inputs de filtres */
+.admin-filter-input {
+  transition: all 0.3s ease;
+  background: rgba(30, 27, 75, 0.5) !important;
+  border-color: rgba(139, 92, 246, 0.2) !important;
+}
+
+.admin-filter-input:focus {
+  border-color: rgba(139, 92, 246, 0.5) !important;
+  background: rgba(30, 27, 75, 0.7) !important;
+}
+
+.admin-filter-input-wrapper {
+  animation: fadeInUp 0.5s ease-out backwards;
+}
+
+/* Sections */
+.admin-payment-methods-section,
+.admin-filters-section,
+.admin-operations-section {
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .animate-blob {
+    animation: blob 20s infinite;
+    opacity: 0.05;
+  }
+}

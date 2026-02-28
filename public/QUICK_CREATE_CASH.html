@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Créer Caisse Immédiatement</title>
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    <style>
+        body { 
+            font-family: Arial; 
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white; 
+            padding: 40px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            max-width: 600px;
+            background: #1e293b;
+            border: 3px solid #3b82f6;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        h1 { 
+            text-align: center;
+            font-size: 32px;
+            margin-bottom: 30px;
+            color: #60a5fa;
+        }
+        button { 
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 10px 0;
+            transition: all 0.3s;
+        }
+        button:hover { 
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.5);
+        }
+        #result { 
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .success { background: #166534; border: 2px solid #4ade80; }
+        .error { background: #991b1b; border: 2px solid #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 CRÉER LA CAISSE</h1>
+        <p style="text-align: center; margin-bottom: 30px; font-size: 16px;">
+            Clique pour créer la caisse d'aujourd'hui<br>
+            (avec solde initial = 0, tu pourras le modifier après)
+        </p>
+        
+        <button onclick="createCashNow()" style="background: linear-gradient(135deg, #22c55e 0%, #10b981 100%); font-size: 20px; padding: 20px;">
+            ✅ CRÉER LA CAISSE MAINTENANT
+        </button>
+        
+        <button onclick="checkCash()" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">
+            🔍 Vérifier si caisse existe
+        </button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        async function createCashNow() {
+            const result = document.getElementById('result');
+            
+            try {
+                result.innerHTML = '⏳ Création...';
+                
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Vous n\'êtes pas connecté!</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Créer la caisse avec opening_balance = 0
+                const cash = await pb.collection('daily_cashes').create({
+                    date: today,
+                    opening_balance: 0,
+                    closing_balance: 0,
+                    isClosed: false
+                });
+
+                result.innerHTML = `
+                    <div class="success">
+                        <p><strong>✅ CAISSE CRÉÉE AVEC SUCCÈS!</strong></p>
+                        <p>ID: ${cash.id}</p>
+                        <p>Date: ${cash.date}</p>
+                        <p style="font-size: 20px; margin-top: 10px;">
+                            <strong>Solde initial: ${cash.opening_balance} FCFA</strong>
+                        </p>
+                        <p style="margin-top: 20px; font-weight: bold;">
+                            🔄 Recharge maintenant la page du dashboard<br>
+                            Tu verras le champ "💰 SOLDE INITIAL DU JOUR"
+                        </p>
+                    </div>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error"><strong>❌ Erreur:</strong> ${err.message}</div>`;
+            }
+        }
+
+        async function checkCash() {
+            const result = document.getElementById('result');
+            
+            try {
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Vous n\'êtes pas connecté!</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const cashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (cashes.length === 0) {
+                    result.innerHTML = `
+                        <div class="error">
+                            <p><strong>❌ AUCUNE caisse pour aujourd'hui!</strong></p>
+                            <p>Clique sur le bouton vert "✅ CRÉER LA CAISSE MAINTENANT" ci-dessus</p>
+                        </div>
+                    `;
+                } else {
+                    const cash = cashes[0];
+                    result.innerHTML = `
+                        <div class="success">
+                            <p><strong>✅ Caisse existe!</strong></p>
+                            <p>ID: ${cash.id}</p>
+                            <p>Date: ${cash.date}</p>
+                            <p style="font-size: 18px; margin-top: 10px;">
+                                <strong>Solde initial: ${cash.opening_balance} FCFA</strong>
+                            </p>
+                            <p style="margin-top: 15px;">
+                                Tu peux recharger le dashboard et modifier ce solde
+                            </p>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                result.innerHTML = `<div class="error"><strong>❌ Erreur:</strong> ${err.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

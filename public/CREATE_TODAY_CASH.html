@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Créer Caisse du Jour</title>
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    <style>
+        body { font-family: Arial; background: #1e293b; color: white; padding: 20px; }
+        div { margin: 10px 0; padding: 15px; background: #334155; border-radius: 5px; }
+        button { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin: 5px; }
+        button:hover { background: #1e40af; }
+        .success { background: #166534; }
+        .error { background: #991b1b; }
+        pre { background: #0f172a; padding: 10px; overflow-x: auto; max-height: 300px; }
+        input { padding: 8px; width: 300px; background: #0f172a; color: white; border: 1px solid #3b82f6; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>💰 Créer Caisse du Jour</h1>
+    
+    <div>
+        <label>Montant initial (FCFA):</label><br>
+        <input type="number" id="amount" value="0" min="0" />
+    </div>
+
+    <button onclick="createCash()">✅ Créer Caisse avec Solde Initial = 0</button>
+    <button onclick="deleteTodayCash()">🗑️ Supprimer Caisse d'aujourd'hui</button>
+    
+    <div id="result"></div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        async function createCash() {
+            const result = document.getElementById('result');
+            const amount = document.getElementById('amount').value;
+            
+            try {
+                result.innerHTML = '⏳ Création de la caisse...';
+                
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Non authentifié</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                console.log('📅 Créant caisse pour:', today);
+                console.log('💰 Montant initial:', amount);
+
+                // Créer la caisse
+                const cash = await pb.collection('daily_cashes').create({
+                    date: today,
+                    opening_balance: parseInt(amount) || 0,
+                    closing_balance: parseInt(amount) || 0,
+                    isClosed: false
+                });
+
+                result.innerHTML = `
+                    <div class="success">✅ Caisse créée avec succès!</div>
+                    <div><b>ID:</b> ${cash.id}</div>
+                    <div><b>Date:</b> ${cash.date}</div>
+                    <div style="font-size: 24px; color: #4ade80;">
+                        <b>opening_balance:</b> ${cash.opening_balance}
+                    </div>
+                    <div><b>isClosed:</b> ${cash.isClosed}</div>
+                    <hr/>
+                    <p style="color: #4ade80; font-weight: bold;">
+                        🔄 Recharge le dashboard - le formulaire SOLDE INITIAL DU JOUR devrait apparaître!
+                    </p>
+                    <pre>${JSON.stringify(cash, null, 2)}</pre>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div><pre>${JSON.stringify(err, null, 2)}</pre>`;
+                console.error('Erreur:', err);
+            }
+        }
+
+        async function deleteTodayCash() {
+            const result = document.getElementById('result');
+            if (!confirm('⚠️ Supprimer la caisse d\'aujourd\'hui?')) return;
+            
+            try {
+                result.innerHTML = '⏳ Suppression...';
+                
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Non authentifié</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const cashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (cashes.length === 0) {
+                    result.innerHTML = '<div class="error">❌ Aucune caisse à supprimer</div>';
+                    return;
+                }
+
+                for (const cash of cashes) {
+                    await pb.collection('daily_cashes').delete(cash.id);
+                }
+
+                result.innerHTML = `
+                    <div class="success">✅ Caisse(s) supprimée(s)!</div>
+                    <p>🔄 Maintenant clique sur "✅ Créer Caisse avec Solde Initial = 0"</p>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        // Vérifier au chargement
+        window.addEventListener('load', async () => {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            if (!pb.authStore.isValid) {
+                document.getElementById('result').innerHTML = '<div class="error">⚠️ Connectez-vous d\'abord sur le dashboard!</div>';
+            }
+        });
+    </script>
+</body>
+</html>

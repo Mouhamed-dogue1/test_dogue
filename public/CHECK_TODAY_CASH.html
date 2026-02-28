@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Vérification Caisse Aujourd'hui</title>
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    <style>
+        body { font-family: Arial; background: #1e293b; color: white; padding: 20px; }
+        div { margin: 10px 0; padding: 10px; background: #334155; border-radius: 5px; }
+        button { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #1e40af; }
+        .error { background: #991b1b; }
+        .success { background: #166534; }
+        pre { background: #0f172a; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Vérification Caisse Aujourd'hui</h1>
+    <button onclick="checkTodayCash()">Vérifier État Caisse</button>
+    <button onclick="resetOpeningBalance()">🔄 Réinitialiser opening_balance à 0</button>
+    <button onclick="deleteTodayCash()">🗑️ Supprimer caisse d'aujourd'hui</button>
+    <div id="result"></div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        async function checkTodayCash() {
+            const result = document.getElementById('result');
+            try {
+                result.innerHTML = '⏳ Vérification...';
+                
+                // Vérifier authentification
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '❌ Non authentifié';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                console.log('📅 Cherchant caisse pour:', today);
+
+                // Chercher caisse d'aujourd'hui
+                const records = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (records.length === 0) {
+                    result.innerHTML = '<div class="error">❌ AUCUNE caisse pour aujourd\'hui (' + today + ')</div>';
+                    return;
+                }
+
+                const cash = records[0];
+                result.innerHTML = `
+                    <div class="success">✅ Caisse trouvée pour aujourd'hui</div>
+                    <div><b>Date:</b> ${cash.date}</div>
+                    <div><b>ID:</b> ${cash.id}</div>
+                    <div><b>opening_balance:</b> <span style="color: #fbbf24; font-size: 20px;">${cash.opening_balance || 'NULL'}</span></div>
+                    <div><b>closing_balance:</b> ${cash.closing_balance || 'NULL'}</div>
+                    <div><b>isClosed:</b> ${cash.isClosed}</div>
+                    <pre>${JSON.stringify(cash, null, 2)}</pre>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        async function resetOpeningBalance() {
+            const result = document.getElementById('result');
+            try {
+                result.innerHTML = '⏳ Réinitialisation...';
+                
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '❌ Non authentifié';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const records = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (records.length === 0) {
+                    result.innerHTML = '<div class="error">❌ AUCUNE caisse à réinitialiser</div>';
+                    return;
+                }
+
+                const cash = records[0];
+                const updated = await pb.collection('daily_cashes').update(cash.id, {
+                    opening_balance: 0
+                });
+
+                result.innerHTML = `
+                    <div class="success">✅ opening_balance réinitialisé à 0</div>
+                    <div><b>opening_balance avant:</b> ${cash.opening_balance}</div>
+                    <div><b>opening_balance après:</b> ${updated.opening_balance}</div>
+                    <p>🔄 Recharge la page du dashboard!</p>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        async function deleteTodayCash() {
+            const result = document.getElementById('result');
+            if (!confirm('⚠️ Êtes-vous sûr? Cela supprimera la caisse d\'aujourd\'hui!')) return;
+            
+            try {
+                result.innerHTML = '⏳ Suppression...';
+                
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '❌ Non authentifié';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const records = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (records.length === 0) {
+                    result.innerHTML = '<div class="error">❌ AUCUNE caisse à supprimer</div>';
+                    return;
+                }
+
+                const cash = records[0];
+                await pb.collection('daily_cashes').delete(cash.id);
+
+                result.innerHTML = `
+                    <div class="success">✅ Caisse supprimée!</div>
+                    <div>ID supprimé: ${cash.id}</div>
+                    <p>🔄 Recharge la page du dashboard!</p>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        // Vérifier au chargement
+        window.addEventListener('load', async () => {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            if (pb.authStore.isValid) {
+                checkTodayCash();
+            }
+        });
+    </script>
+</body>
+</html>

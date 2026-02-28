@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Réinitialiser Caisse du Jour</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #856404;
+            font-weight: 500;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .console {
+            background: #1e1e1e;
+            color: #00ff00;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+        
+        .log-line {
+            margin: 3px 0;
+            word-break: break-all;
+        }
+        
+        .log-success {
+            color: #00ff00;
+        }
+        
+        .log-error {
+            color: #ff4444;
+        }
+        
+        .log-info {
+            color: #00aaff;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .status.show {
+            display: block;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Réinitialiser Caisse du Jour</h1>
+        <p class="subtitle">Supprimez la caisse existante pour reconfigurer le solde initial</p>
+        
+        <div class="warning">
+            ⚠️ <strong>Attention!</strong> Cette action supprimera la caisse du jour actuelle. Les opérations ne seront PAS supprimées.
+        </div>
+        
+        <button class="btn-primary" onclick="resetCash()">
+            🗑️ Réinitialiser la caisse du jour
+        </button>
+        
+        <button class="btn-secondary" onclick="clearConsole()">
+            Effacer la console
+        </button>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="console" id="console"></div>
+    </div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        const statusEl = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = message;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function showStatus(message, type = 'success') {
+            statusEl.textContent = message;
+            statusEl.className = `status show ${type}`;
+        }
+
+        function clearConsole() {
+            consoleEl.innerHTML = '';
+            statusEl.className = 'status';
+        }
+
+        async function resetCash() {
+            clearConsole();
+            log('🔧 Démarrage réinitialisation de la caisse du jour...', 'info');
+            
+            try {
+                // Importer PocketBase
+                log('📥 Chargement de PocketBase...', 'info');
+                const { default: PocketBase } = await import('https://cdn.jsdelivr.net/npm/pocketbase@0.26.5/dist/pocketbase.es.js');
+                const pb = new PocketBase('http://localhost:8090');
+
+                // Vérifier l'authentification
+                if (!pb.authStore.isValid) {
+                    log('❌ Vous n\'êtes pas connecté. Connectez-vous d\'abord.', 'error');
+                    showStatus('❌ Vous devez être connecté', 'error');
+                    return;
+                }
+
+                log(`✅ Connecté en tant que: ${pb.authStore.model.email}`, 'success');
+
+                // ========== 1. Récupérer la caisse d'aujourd'hui ==========
+                log('\n📋 Recherche de la caisse du jour...', 'info');
+                const today = new Date().toISOString().split('T')[0];
+                
+                const cashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date = "${today}"`,
+                });
+
+                if (cashes.length === 0) {
+                    log('❌ Aucune caisse trouvée pour aujourd\'hui', 'error');
+                    log('✅ Vous pouvez vous reconnecter et saisir le solde initial', 'success');
+                    showStatus('Aucune caisse à réinitialiser', 'error');
+                    return;
+                }
+
+                // ========== 2. Supprimer la caisse ==========
+                log(`\n🗑️  Suppression de la caisse du jour (${today})...`, 'info');
+                
+                let deletedCount = 0;
+                for (const cash of cashes) {
+                    try {
+                        await pb.collection('daily_cashes').delete(cash.id);
+                        log(`  ✓ Caisse supprimée: ${cash.id}`, 'success');
+                        log(`    - Solde initial: ${cash.opening_balance?.toLocaleString('fr-FR')} FCFA`, 'info');
+                        log(`    - Solde final: ${cash.closing_balance?.toLocaleString('fr-FR')} FCFA`, 'info');
+                        log(`    - État: ${cash.isClosed ? 'Fermée' : 'Ouverte'}`, 'info');
+                        deletedCount++;
+                    } catch (e) {
+                        log(`  ✗ Erreur suppression: ${e.message}`, 'error');
+                    }
+                }
+
+                log(`\n✅ ${deletedCount} caisse(s) supprimée(s)`, 'success');
+                log('\n✅ 🎉 Caisse du jour réinitialisée!', 'success');
+                log('\n📌 Prochaines étapes:', 'info');
+                log('   1. Rechargez la page (Ctrl+F5)', 'info');
+                log('   2. Déconnectez-vous', 'info');
+                log('   3. Reconnectez-vous en tant qu\'employé', 'info');
+                log('   4. Le modal de solde initial s\'affichera', 'info');
+                log('   5. Saisissez le solde initial du jour', 'info');
+
+                showStatus('✅ Caisse réinitialisée avec succès!', 'success');
+
+            } catch (error) {
+                log(`❌ Erreur: ${error.message}`, 'error');
+                showStatus('❌ Une erreur est survenue', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

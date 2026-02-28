@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Debug opening_balance</title>
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    <style>
+        body { font-family: Arial; background: #1e293b; color: white; padding: 20px; }
+        div { margin: 10px 0; padding: 15px; background: #334155; border-radius: 5px; }
+        button { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .success { background: #166534; }
+        .error { background: #991b1b; }
+        pre { background: #0f172a; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug opening_balance</h1>
+    <button onclick="checkBalance()">Vérifier opening_balance</button>
+    <button onclick="setToZero()">Mettre opening_balance à 0</button>
+    <div id="result"></div>
+
+    <script>
+        const pb = new PocketBase('http://127.0.0.1:8090');
+
+        async function checkBalance() {
+            const result = document.getElementById('result');
+            try {
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Non authentifié</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const cashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (cashes.length === 0) {
+                    result.innerHTML = '<div class="error">❌ Aucune caisse aujourd\'hui</div>';
+                    return;
+                }
+
+                const cash = cashes[0];
+                const openingBalance = cash.opening_balance;
+
+                result.innerHTML = `
+                    <div class="success">✅ Caisse trouvée</div>
+                    <div><b>ID:</b> ${cash.id}</div>
+                    <div><b>Date:</b> ${cash.date}</div>
+                    <div style="font-size: 24px; color: #fbbf24;">
+                        <b>opening_balance:</b> ${openingBalance}
+                    </div>
+                    <div>
+                        <b>Type:</b> ${typeof openingBalance}
+                    </div>
+                    <div>
+                        <b>Est-ce === 0 ?</b> ${openingBalance === 0 ? '✅ OUI' : '❌ NON'}
+                    </div>
+                    <div>
+                        <b>Est-ce == 0 ?</b> ${openingBalance == 0 ? '✅ OUI' : '❌ NON'}
+                    </div>
+                    <hr/>
+                    <pre>${JSON.stringify(cash, null, 2)}</pre>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        async function setToZero() {
+            const result = document.getElementById('result');
+            try {
+                if (!pb.authStore.isValid) {
+                    result.innerHTML = '<div class="error">❌ Non authentifié</div>';
+                    return;
+                }
+
+                const today = new Date().toISOString().split('T')[0];
+                const cashes = await pb.collection('daily_cashes').getFullList({
+                    filter: `date="${today}"`
+                });
+
+                if (cashes.length === 0) {
+                    result.innerHTML = '<div class="error">❌ Aucune caisse aujourd\'hui</div>';
+                    return;
+                }
+
+                const cash = cashes[0];
+                const updated = await pb.collection('daily_cashes').update(cash.id, {
+                    opening_balance: 0
+                });
+
+                result.innerHTML = `
+                    <div class="success">✅ opening_balance mise à jour à 0</div>
+                    <div><b>Nouvelle valeur:</b> ${updated.opening_balance}</div>
+                    <p>🔄 Recharge la page du dashboard!</p>
+                `;
+            } catch (err) {
+                result.innerHTML = `<div class="error">❌ Erreur: ${err.message}</div>`;
+            }
+        }
+
+        // Vérifier au chargement
+        window.addEventListener('load', async () => {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            if (pb.authStore.isValid) {
+                checkBalance();
+            }
+        });
+    </script>
+</body>
+</html>
